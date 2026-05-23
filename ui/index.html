@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>netstab</title>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+        <style>
+            :root {
+                --bg: #0d1117;
+                --surface: #161b22;
+                --border: #21262d;
+                --accent: #2b5ea7;
+                --accent2: #388bfd;
+                --green: #3fb950;
+                --yellow: #d29922;
+                --red: #f85149;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --font:
+                    "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                background: var(--bg);
+                color: var(--text);
+                font-family: var(--font);
+                font-size: 13px;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* ── Titlebar ── */
+            #titlebar {
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+                padding: 10px 18px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-shrink: 0;
+            }
+            #titlebar .logo {
+                color: var(--accent2);
+                font-size: 15px;
+                font-weight: 700;
+                letter-spacing: 0.05em;
+            }
+            #titlebar .logo span {
+                color: var(--muted);
+                font-weight: 400;
+            }
+            #scan-row {
+                margin-left: auto;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            #scan-row input {
+                background: var(--bg);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                color: var(--text);
+                font-family: var(--font);
+                font-size: 12px;
+                padding: 5px 10px;
+                width: 180px;
+                outline: none;
+            }
+            #scan-row input:focus {
+                border-color: var(--accent2);
+            }
+            button {
+                background: var(--accent);
+                border: none;
+                border-radius: 6px;
+                color: #fff;
+                cursor: pointer;
+                font-family: var(--font);
+                font-size: 12px;
+                padding: 5px 14px;
+                transition: background 0.15s;
+            }
+            button:hover {
+                background: var(--accent2);
+            }
+            button:active {
+                transform: scale(0.97);
+            }
+            button.secondary {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                color: var(--muted);
+            }
+            button.secondary:hover {
+                color: var(--text);
+                border-color: var(--accent2);
+                background: var(--surface);
+            }
+
+            /* ── Layout ── */
+            #main {
+                flex: 1;
+                display: grid;
+                grid-template-columns: 260px 1fr;
+                grid-template-rows: 1fr;
+                overflow: hidden;
+            }
+
+            /* ── Left sidebar ── */
+            #sidebar {
+                background: var(--surface);
+                border-right: 1px solid var(--border);
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                overflow-y: auto;
+                padding: 12px 0;
+            }
+
+            .card {
+                padding: 14px 16px;
+                border-bottom: 1px solid var(--border);
+            }
+            .card-title {
+                color: var(--muted);
+                font-size: 10px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                margin-bottom: 10px;
+            }
+            .kv {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 6px;
+            }
+            .kv .k {
+                color: var(--muted);
+            }
+            .kv .v {
+                color: var(--text);
+                text-align: right;
+                max-width: 140px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .badge {
+                display: inline-block;
+                border-radius: 4px;
+                font-size: 11px;
+                padding: 1px 7px;
+            }
+            .badge.green {
+                background: rgba(63, 185, 80, 0.15);
+                color: var(--green);
+            }
+            .badge.yellow {
+                background: rgba(210, 153, 34, 0.15);
+                color: var(--yellow);
+            }
+            .badge.red {
+                background: rgba(248, 81, 73, 0.15);
+                color: var(--red);
+            }
+            .badge.muted {
+                background: rgba(139, 148, 158, 0.1);
+                color: var(--muted);
+            }
+
+            .big-metric {
+                font-size: 24px;
+                font-weight: 700;
+                margin: 4px 0 2px;
+            }
+            .big-metric.green {
+                color: var(--green);
+            }
+            .big-metric.yellow {
+                color: var(--yellow);
+            }
+            .big-metric.red {
+                color: var(--red);
+            }
+            .big-label {
+                color: var(--muted);
+                font-size: 11px;
+            }
+
+            /* ── Right panel ── */
+            #panel {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                padding: 16px;
+                gap: 14px;
+            }
+
+            /* ── Tabs ── */
+            #tabs {
+                display: flex;
+                gap: 4px;
+                flex-shrink: 0;
+            }
+            .tab {
+                background: transparent;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                color: var(--muted);
+                cursor: pointer;
+                font-family: var(--font);
+                font-size: 12px;
+                padding: 5px 14px;
+            }
+            .tab.active {
+                background: var(--surface);
+                border-color: var(--border);
+                color: var(--text);
+            }
+            .tab:hover:not(.active) {
+                color: var(--text);
+            }
+
+            /* ── Tab panes ── */
+            .pane {
+                display: none;
+                flex: 1;
+                overflow: hidden;
+            }
+            .pane.active {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                overflow: hidden;
+            }
+
+            /* ── Chart wrapper ── */
+            .chart-wrap {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 14px 16px;
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+            .chart-wrap .ch-title {
+                color: var(--muted);
+                font-size: 10px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                margin-bottom: 10px;
+            }
+            .chart-wrap canvas {
+                flex: 1;
+                min-height: 0;
+            }
+
+            /* ── Traceroute table ── */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+            }
+            th {
+                color: var(--muted);
+                font-size: 10px;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                text-align: left;
+                padding: 6px 10px;
+                border-bottom: 1px solid var(--border);
+            }
+            td {
+                padding: 7px 10px;
+                border-bottom: 1px solid rgba(33, 38, 45, 0.6);
+            }
+            tr:last-child td {
+                border-bottom: none;
+            }
+            .table-wrap {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                overflow: auto;
+                flex: 1;
+                min-height: 0;
+            }
+
+            /* ── Port scan ── */
+            .port-grid {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .port-chip {
+                background: rgba(63, 185, 80, 0.12);
+                border: 1px solid rgba(63, 185, 80, 0.25);
+                border-radius: 6px;
+                color: var(--green);
+                font-size: 11px;
+                padding: 4px 10px;
+            }
+
+            /* ── Status / loading ── */
+            #status-bar {
+                background: var(--surface);
+                border-top: 1px solid var(--border);
+                color: var(--muted);
+                font-size: 11px;
+                padding: 5px 16px;
+                flex-shrink: 0;
+            }
+            .spinner {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                border: 2px solid var(--border);
+                border-top-color: var(--accent2);
+                border-radius: 50%;
+                animation: spin 0.7s linear infinite;
+                margin-right: 6px;
+                vertical-align: middle;
+            }
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div id="titlebar">
+            <div class="logo">net<span>stab</span></div>
+            <button id="btn-run">▶ Run Diagnostics</button>
+            <button class="secondary" id="btn-trace">Traceroute</button>
+            <div id="scan-row">
+                <input
+                    id="scan-input"
+                    placeholder="host to scan (e.g. 192.168.1.1)"
+                />
+                <button class="secondary" id="btn-scan">Port Scan</button>
+            </div>
+        </div>
+
+        <div id="main">
+            <!-- Sidebar -->
+            <div id="sidebar">
+                <!-- Status -->
+                <div class="card">
+                    <div class="card-title">Connection</div>
+                    <div class="kv">
+                        <span class="k">Status</span>
+                        <span class="v" id="s-online"
+                            ><span class="badge muted">—</span></span
+                        >
+                    </div>
+                    <div class="kv">
+                        <span class="k">Interface</span
+                        ><span class="v" id="s-iface">—</span>
+                    </div>
+                    <div class="kv">
+                        <span class="k">Local IP</span>
+                        <span class="v" id="s-local">—</span>
+                    </div>
+                    <div class="kv">
+                        <span class="k">Public IP</span
+                        ><span class="v" id="s-public">—</span>
+                    </div>
+                </div>
+                <!-- Strength -->
+                <div class="card">
+                    <div class="card-title">Strength</div>
+                    <div id="s-strength-wrap">
+                        <div class="kv">
+                            <span class="k">Signal</span
+                            ><span class="v" id="s-signal">—</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Speed -->
+                <div class="card">
+                    <div class="card-title">Speed</div>
+                    <div class="big-metric" id="s-dl">—</div>
+                    <div class="big-label">download</div>
+                    <br />
+                    <div class="big-metric" id="s-ul">—</div>
+                    <div class="big-label">upload</div>
+                </div>
+                <!-- Stability -->
+                <div class="card">
+                    <div class="card-title">Stability</div>
+                    <div class="kv">
+                        <span class="k">Avg latency</span
+                        ><span class="v" id="s-avg">—</span>
+                    </div>
+                    <div class="kv">
+                        <span class="k">Jitter</span>
+                        <span class="v" id="s-jitter">—</span>
+                    </div>
+                    <div class="kv">
+                        <span class="k">Packet loss</span
+                        ><span class="v" id="s-loss">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right panel -->
+            <div id="panel">
+                <div id="tabs">
+                    <button class="tab active" data-tab="tab-latency">
+                        Latency
+                    </button>
+                    <button class="tab" data-tab="tab-trace">Traceroute</button>
+                    <button class="tab" data-tab="tab-scan">Port Scan</button>
+                </div>
+
+                <!-- Latency tab -->
+                <div class="pane active" id="tab-latency">
+                    <div class="chart-wrap">
+                        <div class="ch-title">
+                            Round-trip time per ping (ms)
+                        </div>
+                        <canvas id="chart-rtt"></canvas>
+                    </div>
+                </div>
+
+                <!-- Traceroute tab -->
+                <div class="pane" id="tab-trace">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Hop</th>
+                                    <th>Address</th>
+                                    <th>RTT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trace-body">
+                                <tr>
+                                    <td
+                                        colspan="3"
+                                        style="
+                                            color: var(--muted);
+                                            padding: 20px;
+                                        "
+                                    >
+                                        Run a traceroute to populate this table.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Port scan tab -->
+                <div class="pane" id="tab-scan">
+                    <div class="table-wrap" style="padding: 16px">
+                        <div
+                            id="scan-result-meta"
+                            style="color: var(--muted); margin-bottom: 12px"
+                        >
+                            Enter a host above and click Port Scan.
+                        </div>
+                        <div class="port-grid" id="port-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="status-bar">Ready.</div>
+
+        <script>
+            const invoke = window.__TAURI_INTERNALS__.invoke;
+
+            // ── Chart ─────────────────────────────────────────────────────────────────────
+            const MAX_POINTS = 20;
+            const rttData = {
+                labels: [],
+                datasets: [
+                    {
+                        label: "RTT (ms)",
+                        data: [],
+                        borderColor: "#388bfd",
+                        backgroundColor: "rgba(56,139,253,.08)",
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointBackgroundColor: "#388bfd",
+                        tension: 0.35,
+                        fill: true,
+                    },
+                ],
+            };
+
+            const rttChart = new Chart(document.getElementById("chart-rtt"), {
+                type: "line",
+                data: rttData,
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: "#8b949e",
+                                font: { family: "monospace", size: 10 },
+                            },
+                            grid: { color: "#21262d" },
+                        },
+                        y: {
+                            ticks: {
+                                color: "#8b949e",
+                                font: { family: "monospace", size: 10 },
+                            },
+                            grid: { color: "#21262d" },
+                            beginAtZero: true,
+                        },
+                    },
+                },
+            });
+
+            // ── Helpers ───────────────────────────────────────────────────────────────────
+            const $ = (id) => document.getElementById(id);
+            function status(msg, loading = false) {
+                $("status-bar").innerHTML = loading
+                    ? `<span class="spinner"></span>${msg}`
+                    : msg;
+            }
+
+            function colorClass(val, warnAt, errAt) {
+                if (val >= errAt) return "red";
+                if (val >= warnAt) return "yellow";
+                return "green";
+            }
+
+            function fmtMs(ms) {
+                const cls = colorClass(ms, 40, 100);
+                return `<span style="color:var(--${cls})">${ms.toFixed(1)} ms</span>`;
+            }
+            function fmtMbps(mbps) {
+                if (mbps <= 0)
+                    return `<span style="color:var(--muted)">—</span>`;
+                const cls = mbps < 10 ? "red" : mbps < 50 ? "yellow" : "green";
+                const val =
+                    mbps >= 1000
+                        ? (mbps / 1000).toFixed(2) + " Gbps"
+                        : mbps.toFixed(1) + " Mbps";
+                return `<div class="big-metric ${cls}">${val}</div>`;
+            }
+            function fmtLoss(pct) {
+                const cls = pct > 5 ? "red" : pct > 1 ? "yellow" : "green";
+                return `<span style="color:var(--${cls})">${pct.toFixed(1)}%</span>`;
+            }
+
+            // ── Call sidecar ──────────────────────────────────────────────────────────────
+            async function call(method, params) {
+                return await invoke("call_sidecar", {
+                    method,
+                    params: params ?? null,
+                });
+            }
+
+            // ── Run all diagnostics ───────────────────────────────────────────────────────
+            $("btn-run").addEventListener("click", async () => {
+                $("btn-run").disabled = true;
+
+                // 1. Status
+                status("Checking connection status…", true);
+                const st = await call("status");
+                $("s-online").innerHTML = st.online
+                    ? '<span class="badge green">Online</span>'
+                    : '<span class="badge red">Offline</span>';
+                $("s-iface").textContent = st.iface
+                    ? `${st.iface} (${st.iface_type})`
+                    : "—";
+                $("s-local").textContent = st.local_ip || "—";
+                $("s-public").textContent = st.public_ip || "—";
+
+                // 2. Strength
+                status("Checking signal strength…", true);
+                const sg = await call("strength");
+                if (sg.signal_ok) {
+                    const cls =
+                        sg.signal_dbm < -70
+                            ? "red"
+                            : sg.signal_dbm < -60
+                              ? "yellow"
+                              : "green";
+                    $("s-signal").innerHTML =
+                        `<span style="color:var(--${cls})">${sg.signal_dbm} dBm</span> <span style="color:var(--muted)">${sg.signal_desc}</span>`;
+                } else if (sg.link_mbps > 0) {
+                    $("s-signal").innerHTML =
+                        `<span style="color:var(--green)">${sg.link_mbps} Mbps</span> <span style="color:var(--muted)">ethernet</span>`;
+                } else {
+                    $("s-signal").innerHTML =
+                        `<span style="color:var(--muted)">unavailable</span>`;
+                }
+
+                // 3. Speed
+                status("Running speed test (this takes ~10s)…", true);
+                const sp = await call("speed");
+                $("s-dl").outerHTML = fmtMbps(sp.download_mbps).replace(
+                    'class="big-metric',
+                    'id="s-dl" class="big-metric',
+                );
+                $("s-ul").outerHTML = fmtMbps(sp.upload_mbps).replace(
+                    'class="big-metric',
+                    'id="s-ul" class="big-metric',
+                );
+
+                // 4. Stability + chart
+                status("Testing stability (pinging 10×)…", true);
+                const stab = await call("stability");
+                $("s-avg").innerHTML = fmtMs(stab.avg_ms);
+                $("s-jitter").innerHTML = fmtMs(stab.jitter_ms);
+                $("s-loss").innerHTML = fmtLoss(stab.packet_loss);
+
+                // Populate chart
+                rttData.labels = stab.rtts.map((_, i) => i + 1);
+                rttData.datasets[0].data = stab.rtts;
+                rttChart.update();
+
+                $("btn-run").disabled = false;
+                status(
+                    `Done. ↓ ${sp.download_mbps.toFixed(1)} Mbps  ↑ ${sp.upload_mbps.toFixed(1)} Mbps  avg ${stab.avg_ms.toFixed(1)} ms  loss ${stab.packet_loss.toFixed(1)}%`,
+                );
+            });
+
+            // ── Traceroute ────────────────────────────────────────────────────────────────
+            $("btn-trace").addEventListener("click", async () => {
+                $("btn-trace").disabled = true;
+                status("Running traceroute to 1.1.1.1…", true);
+                // Switch to trace tab
+                switchTab("tab-trace");
+
+                const hops = await call("traceroute", { target: "1.1.1.1" });
+                const tbody = $("trace-body");
+                tbody.innerHTML = "";
+                for (const h of hops) {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+      <td style="color:var(--muted)">${h.ttl}</td>
+      <td>${h.timeout ? '<span style="color:var(--muted)">*</span>' : h.address}</td>
+      <td>${h.timeout ? "" : fmtMs(h.rtt_ms)}</td>
+    `;
+                    tbody.appendChild(tr);
+                }
+
+                $("btn-trace").disabled = false;
+                status(`Traceroute complete — ${hops.length} hops.`);
+            });
+
+            // ── Port scan ─────────────────────────────────────────────────────────────────
+            $("btn-scan").addEventListener("click", async () => {
+                const target = $("scan-input").value.trim();
+                if (!target) {
+                    status("Enter a host in the scan field first.");
+                    return;
+                }
+
+                $("btn-scan").disabled = true;
+                status(`Scanning ${target}…`, true);
+                switchTab("tab-scan");
+
+                const res = await call("portscan", { target });
+                $("scan-result-meta").innerHTML =
+                    `Scanned <b>${res.scanned}</b> common ports on <b>${res.target}</b> in ${res.duration_ms.toFixed(0)} ms — ` +
+                    `<span style="color:var(--green)">${res.open_ports.length} open</span>`;
+
+                const grid = $("port-grid");
+                grid.innerHTML = "";
+                if (res.open_ports.length === 0) {
+                    grid.innerHTML =
+                        '<span style="color:var(--muted)">No open ports found.</span>';
+                } else {
+                    for (const p of res.open_ports) {
+                        const chip = document.createElement("div");
+                        chip.className = "port-chip";
+                        chip.textContent = `${p.port}/${p.service}`;
+                        grid.appendChild(chip);
+                    }
+                }
+
+                $("btn-scan").disabled = false;
+                status(
+                    `Port scan complete — ${res.open_ports.length} open port(s) on ${target}.`,
+                );
+            });
+
+            // ── Tab switching ─────────────────────────────────────────────────────────────
+            function switchTab(id) {
+                document.querySelectorAll(".tab").forEach((t) => {
+                    t.classList.toggle("active", t.dataset.tab === id);
+                });
+                document.querySelectorAll(".pane").forEach((p) => {
+                    p.classList.toggle("active", p.id === id);
+                });
+            }
+            document.querySelectorAll(".tab").forEach((t) => {
+                t.addEventListener("click", () => switchTab(t.dataset.tab));
+            });
+        </script>
+    </body>
+</html>

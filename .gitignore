@@ -1,0 +1,14 @@
+# Rust/Tauri
+src-tauri/target/
+
+# Go
+*.exe
+*.test
+
+# Sidecar binaries (built artifacts, not source)
+src-tauri/binaries/
+
+# Secrets
+.env
+*.key
+*.pem
