@@ -1,0 +1,37 @@
+{
+    "productName": "netstab",
+    "version": "0.1.0",
+    "identifier": "dev.vanished.netstab",
+    "build": {
+        "beforeDevCommand": "",
+        "beforeBuildCommand": "",
+        "frontendDist": "../ui"
+    },
+    "app": {
+        "windows": [
+            {
+                "title": "netstab",
+                "width": 1100,
+                "height": 720,
+                "minWidth": 800,
+                "minHeight": 560,
+                "resizable": true,
+                "fullscreen": false
+            }
+        ],
+        "security": {
+            "csp": null
+        }
+    },
+    "bundle": {
+        "active": true,
+        "targets": "all",
+        "icon": ["icons/icon.png"],
+        "externalBin": ["binaries/netstab-sidecar"]
+    },
+    "plugins": {
+        "shell": {
+            "open": false
+        }
+    }
+}

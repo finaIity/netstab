@@ -1,62 +1,86 @@
 # netstab
 
-A CLI tool for diagnosing the real state of your network connection. 
-Netstab runs four sequential stages that give a complete picture:
-What interface you are on, how strong the signal is, how fast the connection
-is, and how stable it is over time.
+A network stability and security analyzer with a native desktop GUI (Tauri) and a classic terminal CLI. Runs on **Windows** and **Linux** as a single standalone binary.
 
----
+## Features
 
+| Feature | CLI | GUI |
+|---------|-----|-----|
+| Connection status + public IP | ✓ | ✓ |
+| WiFi signal / Ethernet link speed | ✓ | ✓ |
+| Download / upload speed test | ✓ | ✓ |
+| Ping latency, jitter, packet loss | ✓ | ✓ |
+| Live RTT chart | — | ✓ |
+| Traceroute (hop-by-hop) | `--trace` | ✓ tab |
+| Port scanner (common ports, concurrent) | `--scan <host>` | ✓ tab |
 
-## Requirements
+## Download
 
-- Linux (ICMP and `/proc` interfaces are Linux-specific)
-- Go 1.21 or later
-- Root / sudo (for raw ICMP sockets)
-- `iw` installed for WiFi signal reading (`apt install iw` / `pacman -S iw`)
-- `ethtool` installed for Ethernet link speed (`apt install ethtool`)
+Pre-built binaries are available on the [Releases](../../releases) page — no dependencies needed.
 
-## Build
+- **Windows**: download `netstab_windows_x64.exe`, run as Administrator
+- **Linux**: download `netstab_linux_x64.AppImage`, `chmod +x` and run
 
+## Requirements (building from source)
+
+- Go 1.21+
+- Rust + `cargo`
+- `tauri-cli`: `cargo install tauri-cli`
+- Linux: `iw` (WiFi signal), `ethtool` (Ethernet speed)
+- Privileges: `CAP_NET_RAW` on Linux, Administrator on Windows
+
+## Setup (building from source)
+
+**Linux / WSL2:**
 ```sh
-# Dependencies are committed so no init step needed
-go build -o netstab
-
-# Statically linked (recommended for distribution or servers)
-CGO_ENABLED=0 go build -o netstab
+chmod +x scripts/setup.sh
+./scripts/setup.sh
 ```
 
-## Run
-
-```sh
-# Recommended: grant only the required capability, then run without sudo
-sudo setcap cap_net_raw+ep ./netstab
-./netstab
-./netstab --thorough   # longer speed test (~20s, better for fast connections)
-
-# Alternative: run as root
-sudo ./netstab
-sudo ./netstab --thorough
-```
-Note: use `--thorough` on fast connections (>500 Mbps) where 10 MB transfers complete
-quickly enough that slow-start still has a measurable effect
-
----
-
-## Note about privileges
-
-netstab requires `CAP_NET_RAW` to open a raw ICMP socket. Running the full
-binary as root works but is broader than necessary. The preferred approach is
-to grant only the required capability to the binary:
-
-```sh
-sudo setcap cap_net_raw+ep ./netstab
-./netstab          # no sudo needed after this
+**Windows (PowerShell as Administrator):**
+```powershell
+.\scripts\setup-windows.ps1
 ```
 
-With `setcap`, all other code paths (HTTP requests, subprocess calls, file
-reads) run without elevated privileges, reducing the blast radius of any
-hypothetical vulnerability to `CAP_NET_RAW` in a single process rather than
-a full root shell.
+## Quick start — GUI
 
-`setcap` must be re-applied after each rebuild.
+```sh
+make dev
+```
+
+## Quick start — CLI
+
+```sh
+make cli
+sudo setcap cap_net_raw+ep ./netstab-cli   # Linux only
+./netstab-cli
+./netstab-cli --thorough     # longer speed test
+./netstab-cli --trace        # + traceroute to 1.1.1.1
+./netstab-cli --scan 192.168.1.1
+```
+
+## Distribution builds
+
+```sh
+make build
+# Outputs:
+#   src-tauri/target/release/bundle/deb/       (Linux .deb)
+#   src-tauri/target/release/bundle/appimage/
+#   src-tauri/target/release/bundle/nsis/      (Windows installer)
+```
+
+## Privileges
+
+netstab uses raw ICMP sockets for ping and traceroute.
+
+**Linux (recommended):**
+```sh
+sudo setcap cap_net_raw+ep ./netstab-cli
+```
+
+**WSL2:** raw ICMP is handled automatically via system `ping` and `traceroute` — no extra setup needed.
+
+**Windows:** run as Administrator, or the app will prompt on launch.
+
+## License
+MIT — use, modify, enjoy!
