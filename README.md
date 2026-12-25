@@ -58,3 +58,5 @@ tool still works fine).
 ## License
 
 MIT
+
+If you would like to analyze, critize, add things, feel free to open a pull request!
