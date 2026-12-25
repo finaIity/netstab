@@ -1,86 +1,60 @@
 # netstab
 
-A network stability and security analyzer with a native desktop GUI (Tauri) and a classic terminal CLI. Runs on **Windows** and **Linux** as a single standalone binary.
+A single-binary network diagnostic tool. Connection status, signal strength,
+speed test, and latency/jitter, all in one terminal command.
 
 ## Features
 
-| Feature | CLI | GUI |
-|---------|-----|-----|
-| Connection status + public IP | ✓ | ✓ |
-| WiFi signal / Ethernet link speed | ✓ | ✓ |
-| Download / upload speed test | ✓ | ✓ |
-| Ping latency, jitter, packet loss | ✓ | ✓ |
-| Live RTT chart | — | ✓ |
-| Traceroute (hop-by-hop) | `--trace` | ✓ tab |
-| Port scanner (common ports, concurrent) | `--scan <host>` | ✓ tab |
+- Connection status (online/offline, local + public IP, interface type)
+- WiFi signal strength (dBm) / Ethernet link speed
+- Download & upload speed test (via speed.cloudflare.com)
+- ICMP ping: latency, jitter, packet loss
+- IPv4 and IPv6 support (`-6`)
+- JSON output for scripting (`--json`)
+- Exit codes that mean something
 
-## Download
+## Install
 
-Pre-built binaries are available on the [Releases](../../releases) page — no dependencies needed.
+```sh
+go build -o netstab
+sudo setcap cap_net_raw+ep ./netstab   # Linux: allow ICMP without root
+```
 
-- **Windows**: download `netstab_windows_x64.exe`, run as Administrator
-- **Linux**: download `netstab_linux_x64.AppImage`, `chmod +x` and run
+Pre-built binary is a work in progress. [Releases](../../releases). 
 
-## Requirements (building from source)
-
+Requirements:
 - Go 1.21+
-- Rust + `cargo`
-- `tauri-cli`: `cargo install tauri-cli`
-- Linux: `iw` (WiFi signal), `ethtool` (Ethernet speed)
-- Privileges: `CAP_NET_RAW` on Linux, Administrator on Windows
+- Linux: `iw` (WiFi), `ethtool` (Ethernet) — optional, for signal info
 
-## Setup (building from source)
-
-**Linux / WSL2:**
-```sh
-chmod +x scripts/setup.sh
-./scripts/setup.sh
-```
-
-**Windows (PowerShell as Administrator):**
-```powershell
-.\scripts\setup-windows.ps1
-```
-
-## Quick start — GUI
+## Usage
 
 ```sh
-make dev
+./netstab                  # standard run (~10s speed test)
+./netstab --thorough       # longer speed test (~20s)
+./netstab -6               # IPv6 discovery + ping
+./netstab --json           # machine-readable output
 ```
 
-## Quick start — CLI
+## Exit codes
 
-```sh
-make cli
-sudo setcap cap_net_raw+ep ./netstab-cli   # Linux only
-./netstab-cli
-./netstab-cli --thorough     # longer speed test
-./netstab-cli --trace        # + traceroute to 1.1.1.1
-./netstab-cli --scan 192.168.1.1
-```
-
-## Distribution builds
-
-```sh
-make build
-# Outputs:
-#   src-tauri/target/release/bundle/deb/       (Linux .deb)
-#   src-tauri/target/release/bundle/appimage/
-#   src-tauri/target/release/bundle/nsis/      (Windows installer)
-```
+| Code | Meaning |
+|------|---------|
+| 0    | All clear |
+| 1    | Offline |
+| 2    | Packet loss > 10% |
+| 3    | Download speed < 1 Mbps |
 
 ## Privileges
 
-netstab uses raw ICMP sockets for ping and traceroute.
+ICMP ping requires raw sockets on Linux. Grant the capability once:
 
-**Linux (recommended):**
 ```sh
-sudo setcap cap_net_raw+ep ./netstab-cli
+sudo setcap cap_net_raw+ep ./netstab
 ```
 
-**WSL2:** raw ICMP is handled automatically via system `ping` and `traceroute` — no extra setup needed.
-
-**Windows:** run as Administrator, or the app will prompt on launch.
+Without it, the stability section will show 100% packet loss (the rest of the
+tool still works fine).
 
 ## License
-MIT — use, modify, enjoy!
+
+MIT
