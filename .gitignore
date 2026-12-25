@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Rust/Tauri
 src-tauri/target/
 
@@ -12,3 +13,7 @@ src-tauri/binaries/
 .env
 *.key
 *.pem
+=======
+# compiled binary
+/netstab
+>>>>>>> 77f900e (switched from monolithic -> mult. files implementation & cleaned up code)
